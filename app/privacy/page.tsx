@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Legal from "../Legal";
 
-export const metadata: Metadata = { title: "Privacy — ORBIT", description: "What ORBIT collects, why, and what it never asks for." };
+export const metadata: Metadata = { title: "Privacy — ORBIT", alternates: { canonical: "/privacy" }, description: "What ORBIT collects, why, and what it never asks for." };
 
 export default function Privacy() {
   return (

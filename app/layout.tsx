@@ -13,6 +13,7 @@ export const metadata: Metadata = {
   icons: { icon: [{ url: "/icon-192.png", type: "image/png", sizes: "192x192" }], apple: "/apple-icon.png" },
   formatDetection: { telephone: false },
   metadataBase: new URL("https://www.orbitonsol.com"),
+  alternates: { canonical: "/" },
   openGraph: {
     title: "ORBIT — Free 7-day Pro trial, no card",
     description: "Rug checks · risk score · wallet tracing · clear reads on any Solana coin",

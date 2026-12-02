@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Legal from "../Legal";
 
-export const metadata: Metadata = { title: "Terms — ORBIT", description: "The rules for using ORBIT, the free trial and paid plans." };
+export const metadata: Metadata = { title: "Terms — ORBIT", alternates: { canonical: "/terms" }, description: "The rules for using ORBIT, the free trial and paid plans." };
 
 export default function Terms() {
   return (
