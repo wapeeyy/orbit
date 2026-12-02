@@ -105,7 +105,21 @@ export async function POST(req: Request) {
       await tgSend(chat.id, "This link has expired. Open ORBIT → Pro tab → Telegram alerts and tap Connect again.");
       return NextResponse.json({ ok: true });
     }
-    const { id, exp, owner } = JSON.parse(link) as { id: string; exp: number; owner?: boolean };
+    const { id, exp, owner, tier, remind } = JSON.parse(link) as { id: string; exp: number; owner?: boolean; tier?: "pro" | "ultra"; remind?: boolean };
+    if (remind) {
+      // renewal reminders only (any paid plan): no alerts, no Ultra group
+      await kvPipeline([
+        ["SET", `tgremind:${id}`, JSON.stringify({ chat: chat.id, exp, tier: tier ?? "pro" })],
+        ["SADD", "tgreminds", id],
+        ["SET", `tgrchat:${chat.id}`, id],
+        ["DEL", `tglink:${rest[0]}`],
+      ]);
+      await tgSend(
+        chat.id,
+        `<b>ORBIT renewal reminders on.</b>\nORBIT has no auto-renew, so you'll get a message here 3 days and 1 day before your ${tier === "ultra" ? "Ultra" : "Pro"} plan ends (${new Date(exp).toUTCString().slice(5, 16)}), with a link to renew. Send /stop to turn this off.`,
+      );
+      return NextResponse.json({ ok: true });
+    }
     const old = await kvGet(`tgsub:${id}`);
     const c0 = await getCommunity();
     const sub: TgSub = old ? { ...(JSON.parse(old) as TgSub), chat: chat.id, exp, owner } : { chat: chat.id, exp, owner, alerts: [], wallets: [] };
@@ -129,7 +143,9 @@ export async function POST(req: Request) {
   if (cmd === "/stop") {
     const id = await kvGet(`tgchat:${chat.id}`);
     if (id) await kvPipeline([["DEL", `tgsub:${id}`], ["SREM", "tgsubs", id], ["DEL", `tgchat:${chat.id}`]]);
-    await tgSend(chat.id, "Disconnected. You will not get ORBIT alerts here any more.");
+    const rid = await kvGet(`tgrchat:${chat.id}`);
+    if (rid) await kvPipeline([["DEL", `tgremind:${rid}`], ["SREM", "tgreminds", rid], ["DEL", `tgrchat:${chat.id}`]]);
+    await tgSend(chat.id, "Disconnected. You will not get ORBIT alerts or renewal reminders here any more.");
     return NextResponse.json({ ok: true });
   }
   if (cmd === "/picks") {

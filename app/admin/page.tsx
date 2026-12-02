@@ -84,6 +84,7 @@ export default function Admin() {
       {d && stats && (
         <>
           <GiftMaker onMade={load} />
+          <BotLink />
           {d.traffic && <Traffic t={d.traffic} />}
           <h2 className="admin-h2">Sign-ups & payments</h2>
           <div className="admin-grid">
@@ -198,6 +199,50 @@ function GiftMaker({ onMade }: { onMade: () => void }) {
         </div>
       )}
       <p className="muted small">Visits from this link show up under Visitors with the same name, so you can see how many people each influencer sends.</p>
+    </div>
+  );
+}
+
+/** Read-only link for the owner's AI bot (JSON, or ?format=text). New link = the old one stops working. */
+function BotLink() {
+  const [link, setLink] = useState<string | null | undefined>(undefined);
+  const [show, setShow] = useState(false);
+  const [copied, setCopied] = useState(false);
+  const call = (method: "GET" | "POST" | "DELETE") =>
+    api("/api/admin/bot", { method })
+      .then((r) => r.json())
+      .then((j) => {
+        setLink(j.link ?? null);
+        setCopied(false);
+      })
+      .catch(() => setLink(null));
+  useEffect(() => {
+    call("GET");
+  }, []);
+  const copy = (t: string) => navigator.clipboard.writeText(t).then(() => setCopied(true));
+  return (
+    <div className="card gift-maker">
+      <h2 className="admin-h2" style={{ marginTop: 0 }}>AI bot link (read-only)</h2>
+      <p className="muted small">
+        Give this link to your AI bot so it can read revenue, payments, trials, plans ending soon and visitors. It cannot change anything.
+        Add <code>&amp;format=text</code> for a short plain-text summary. Anyone with the link can read this data — keep it private; make a new link if it leaks.
+      </p>
+      {link === undefined ? (
+        <p className="muted small">Checking…</p>
+      ) : link ? (
+        <div className="gift-out">
+          <code className="keybox">{show ? link : link.replace(/token=.*/, "token=••••••••")}</code>
+          <div className="buy">
+            <button className="ghost" onClick={() => setShow((v) => !v)}>{show ? "Hide" : "Show"}</button>
+            <button className="ghost" onClick={() => copy(link)}>{copied ? "Copied" : "Copy link"}</button>
+            <button className="ghost" onClick={() => copy(link + "&format=text")}>Copy text link</button>
+            <button className="ghost" onClick={() => confirm("Make a new link? The current one stops working.") && call("POST")}>New link</button>
+            <button className="ghost" onClick={() => confirm("Turn the AI bot link off?") && call("DELETE")}>Turn off</button>
+          </div>
+        </div>
+      ) : (
+        <button className="tier-btn pro" onClick={() => call("POST")}>Create AI bot link</button>
+      )}
     </div>
   );
 }

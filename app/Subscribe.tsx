@@ -7,7 +7,7 @@ import { CopyButton } from "./Copy";
 import { api, getKey, keyExpiry, onKeyChange, setKey } from "./key";
 import { ADMIN_WA_DISPLAY, adminWa } from "./contact";
 import PlanCards from "./PlanCards";
-import { leftText, renewDue } from "./Renew";
+import { leftText, paidCode, RemindCard, renewDue } from "./Renew";
 import TelegramCard, { CommunityCard } from "./Telegram";
 import { TrialCard, useTrial } from "./Trial";
 import { trialKey } from "./trial";
@@ -176,6 +176,7 @@ export default function Subscribe() {
 
       {!active && <RestoreKey onDone={load} />}
 
+      {active && paidCode(key) && <RemindCard />}
       {active && tier === "ultra" && <TelegramCard />}
       <CommunityCard />
 
