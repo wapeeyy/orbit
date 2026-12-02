@@ -88,6 +88,6 @@ Bila renew, link Telegram & notifikasi dipindah ke kod baru.
 
 ### Link admin untuk bot AI (baca sahaja)
 
-`/admin` → **AI bot link** → Create. Bot buka `https://www.orbitonsol.com/api/admin/feed?token=…` (JSON) atau tambah `&format=text`.
-Juga boleh `Authorization: Bearer <token>`. Hasil: hasil jualan, bayaran, trial, plan yang tamat dalam 7 hari, peringatan, pelawat, event terkini.
-Tak boleh ubah apa-apa. Kalau link bocor: **New link** (yang lama terus mati) atau **Turn off**.
+`/admin` → **AI bot link** → Create. Link `https://www.orbitonsol.com/admin?token=…` buka **page admin yang sama** (data dirender di server,
+jadi bot tanpa JavaScript pun nampak), tanpa alat yang boleh ubah apa-apa. Token sama juga jalan di `/api/admin?token=…` (JSON) dan
+`/api/admin/feed?token=…&format=text` (ringkasan). Kalau link bocor: **New link** (yang lama terus mati) atau **Turn off**.
