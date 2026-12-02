@@ -16,8 +16,8 @@ export const PLANS: {
     price: { month: 0, year: 0 },
     features: [
       { text: "All pairs: trending, new, top volume, filters" },
-      { text: "Top 3 ORBIT picks" },
-      { text: "Scan any CA: price, liquidity, top 20 holders, top-10 warning" },
+      { text: "Top 3 ORBIT picks, each with its full coin page:" },
+      { text: "Price, liquidity, top 20 holders, top-10 warning" },
       { text: "Narrative, socials & the owner's latest posts" },
       { text: "Chart with High/Low, EMA, VWAP & RSI" },
     ],
@@ -29,6 +29,7 @@ export const PLANS: {
     price: { month: 23, year: 230 },
     features: [
       { text: "Everything in Free" },
+      { text: "Scan any CA" },
       { text: "All ORBIT picks, Fresh pairs (5–60 min) with risk score, watchlist" },
       { text: "Pro chart: HH/HL/LH/LL, BOS & CHoCH, S/R zones, volume profile, fib, full screen" },
       { text: "ORBIT Read: bias, key levels & what to watch — share it as an image" },

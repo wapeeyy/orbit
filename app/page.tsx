@@ -248,7 +248,11 @@ export default function Home() {
       </div>
 
       {pro && <AlertWatcher onOpen={(ca) => openCa(ca)} ultra={ultraHome} />}
-      <footer className="muted small">Data: DexScreener · Helius RPC. Not financial advice — DYOR.</footer>
+      <footer className="muted small">
+        Data: DexScreener · Helius RPC. Not financial advice — DYOR.
+        <br />
+        <a href="/privacy">Privacy</a> · <a href="/terms">Terms</a> · <a href="/orbit-guide.pdf">Guide (PDF)</a>
+      </footer>
     </main>
   );
 }
