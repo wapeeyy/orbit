@@ -11,6 +11,7 @@ import Report from "./Report";
 import Wallet from "./Wallet";
 import Demo, { DemoTrade } from "./Demo";
 import ProLock, { usePro } from "./ProLock";
+import RenewBanner from "./Renew";
 import AlertWatcher from "./AlertWatcher";
 import RugCheck from "./RugCheck";
 import Watchlist, { WatchStar } from "./Watchlist";
@@ -154,6 +155,12 @@ export default function Home() {
       <UpgradeModal open={upgrade} onClose={() => setUpgrade(false)} onStart={startTrial} />
 
       <TrialBanner onSubscribe={goSub} />
+      <RenewBanner
+        onRenew={() => {
+          setTab("sub");
+          setTimeout(() => window.dispatchEvent(new Event("orbit:renew")), 120);
+        }}
+      />
       <nav className="tabs">
         {(
           [

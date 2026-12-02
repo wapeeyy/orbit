@@ -13,6 +13,8 @@ export const dynamic = "force-dynamic";
 export const maxDuration = 60;
 
 const MIN = 60_000;
+const HOUR = 60 * MIN;
+const DAY = 24 * HOUR;
 const once = (key: string, ttlSec: number) => setOnce(key, "1", ttlSec).catch(() => false);
 const open = (ca: string) => ({ text: "Open in ORBIT", url: `${SITE}/?ca=${ca}&src=tg`, app: true });
 
@@ -68,6 +70,23 @@ async function tick() {
     subs.push({ id, s });
   }
   let sent = 0;
+
+  // ---- renewal reminders: no auto-charge, so nudge 3 days and 1 day before Ultra ends ----
+  for (const x of subs) {
+    if (x.s.owner || x.s.exp > Date.UTC(2090, 0, 1)) continue; // complimentary / lifetime codes
+    const left = x.s.exp - Date.now();
+    const stage = left <= DAY ? 1 : left <= 3 * DAY ? 3 : 0;
+    if (!stage) continue;
+    // keyed on the expiry, so a renewal (new expiry) starts the reminders over
+    if (!(await once(`remind:${x.id}:${x.s.exp}:${stage}`, 5 * 86400))) continue;
+    const when = stage === 1 ? `in ${Math.max(1, Math.round(left / HOUR))} hours` : `in ${Math.ceil(left / DAY)} days`;
+    const ok = await tgSend(
+      x.s.chat,
+      `<b>Your ORBIT Ultra ends ${when}</b> (${new Date(x.s.exp).toUTCString().slice(5, 22)} UTC).\nThere's no auto-renew. Renew now with USDC or SOL to keep your alerts, followed wallets and the Ultra group. Days left on your code carry over.`,
+      { text: "Renew Ultra now", url: `${SITE}/?tab=sub&renew=1&src=tg-remind` },
+    );
+    if (ok) sent++;
+  }
 
   // ---- prices + main pool for every coin anyone cares about ----
   const coinSet = new Set<string>([...subs.flatMap((x) => x.s.alerts.map((a) => a.ca)), ...subs.flatMap((x) => (x.s.coins ?? []).map((c) => c.ca))]);

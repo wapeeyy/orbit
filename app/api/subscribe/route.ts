@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { keyFrom, readSignedKey, signKey, verifyKey } from "@/lib/auth";
-import { kvConfigured, kvGet, setOnce } from "@/lib/kv";
+import { kvConfigured, kvGet, kvPipeline, setOnce } from "@/lib/kv";
+import { subId, type TgSub } from "@/lib/telegram";
 import { PROMO_HOURS } from "@/lib/trial";
 import { countryOf, logEvent } from "@/lib/events";
 import { DAYS, findByReference, isPlan, payConfig, plans, refFromSecret, solUsd, USDC_MINT, verifyPayment, type Payment, type PlanId } from "@/lib/pay";
@@ -56,9 +57,34 @@ function issue(req: Request, pay: Payment, signature: string) {
   return { key, exp, days: pay.days, usd: pay.usd, tier: pay.tier };
 }
 
+/**
+ * A renewal issues a new code, and the Telegram link is keyed on the code. Move the link to the new code
+ * so a renewing Ultra member keeps alerts and the Ultra group (otherwise the old link expires and the
+ * cron would tell them Ultra ended and remove them from the group).
+ */
+async function carryTelegram(oldKey: string | null, newKey: string, exp: number) {
+  if (!oldKey || !kvConfigured()) return;
+  const from = subId(oldKey);
+  const to = subId(newKey);
+  if (from === to) return;
+  const raw = await kvGet(`tgsub:${from}`);
+  if (!raw) return;
+  const s = JSON.parse(raw) as TgSub;
+  s.exp = exp;
+  await kvPipeline([
+    ["SET", `tgsub:${to}`, JSON.stringify(s)],
+    ["SADD", "tgsubs", to],
+    ["SET", `tgkey:${to}`, newKey, "PX", Math.max(60_000, exp - Date.now())],
+    ...(s.chat ? [["SET", `tgchat:${s.chat}`, to]] : []),
+    ["DEL", `tgsub:${from}`],
+    ["SREM", "tgsubs", from],
+  ]);
+}
+
 /** Issue the code and record the payment once (a repeat claim of the same payment is not logged again) */
 async function issueAndLog(req: Request, pay: Payment, signature: string, plan: PlanId) {
   const out = issue(req, pay, signature);
+  if (out.days > 0 && pay.tier === "ultra") await carryTelegram(req.headers.get("x-orbit-key")?.trim() || null, out.key, out.exp).catch(() => {});
   if (out.days > 0 && kvConfigured() && (await setOnce(`logged:${signature}`, "1", 400 * 86400)))
     await logEvent({ type: "payment", at: pay.at, plan, tier: pay.tier, usd: Math.round(pay.usd * 100) / 100, days: pay.days, payer: pay.payer, tx: signature, country: countryOf(req) });
   return out;
