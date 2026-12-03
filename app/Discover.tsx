@@ -221,7 +221,7 @@ export default function Discover({ onOpen, onSubscribe }: { onOpen: (ca: string,
                 <b>{c.symbol}</b>
                 <span className="muted small">{c.name}</span>
               </div>
-              <span className={`verdict ${why.length ? "bad" : "ok"}`}>{why.length ? "✕" : "✓ Okey"}</span>
+              <span className={`verdict ${why.length ? "bad" : "ok"}`}>{why.length ? "✕" : "✓ OK"}</span>
             </div>
             <div className="coin-stats">
               <span><i>MC</i>{usd(c.marketCap)}</span>

@@ -12,12 +12,14 @@
     "@sentry/browser": "11.12.0",
     "@solana/web3.js": "1.98.4",
     "@types/qrcode": "1.5.5",
+    "@types/web-push": "^3.6.4",
     "bs58": "6.0.0",
     "lightweight-charts": "5.2.1",
     "next": "16.4.6",
     "qrcode": "1.5.4",
     "react": "19.3.1",
-    "react-dom": "19.3.1"
+    "react-dom": "19.3.1",
+    "web-push": "^3.6.7"
   },
   "devDependencies": {
     "@types/node": "22.15.3",

@@ -3,34 +3,32 @@ import "./globals.css";
 import Pwa from "./Pwa";
 import { Starfield } from "./Cosmos";
 import Hit from "./Hit";
-import NoZoom from "./NoZoom";
 import TgApp from "./TgApp";
 
 export const metadata: Metadata = {
   title: "ORBIT — Solana coin scanner",
-  description: "Find Solana coins worth a look: price, liquidity, holders, chart, volume zones & narrative.",
+  description: "Free 7-day Pro trial, no card. Rug checks, risk score, wallet tracing and clear reads on any Solana coin.",
   applicationName: "ORBIT",
   appleWebApp: { capable: true, title: "ORBIT", statusBarStyle: "black-translucent" },
-  icons: { icon: "/icon-192.png", apple: "/apple-icon.png" },
+  icons: { icon: [{ url: "/icon-192.png", type: "image/png", sizes: "192x192" }], apple: "/apple-icon.png" },
   formatDetection: { telephone: false },
   metadataBase: new URL("https://www.orbitonsol.com"),
+  alternates: { canonical: "/" },
   openGraph: {
-    title: "ORBIT — Solana coin intelligence",
-    description: "New pairs · risk score · wallet tracing · demo trading",
+    title: "ORBIT — Free 7-day Pro trial, no card",
+    description: "Rug checks · risk score · wallet tracing · clear reads on any Solana coin",
     url: "https://www.orbitonsol.com",
     siteName: "ORBIT",
     images: [{ url: "/og.png", width: 1200, height: 630, alt: "ORBIT — Solana coin intelligence" }],
     type: "website",
   },
-  twitter: { card: "summary_large_image", title: "ORBIT — Solana coin intelligence", description: "New pairs · risk score · wallet tracing · demo trading", images: ["/og.png"] },
+  twitter: { card: "summary_large_image", title: "ORBIT — Free 7-day Pro trial, no card", description: "Rug checks · risk score · wallet tracing · clear reads on any Solana coin", images: ["/og.png"] },
 };
 
 export const viewport: Viewport = {
   themeColor: "#000000",
   width: "device-width",
   initialScale: 1,
-  maximumScale: 1,
-  userScalable: false,
   viewportFit: "cover",
 };
 
@@ -49,8 +47,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <Starfield />
         {children}
         <Pwa />
-              <Hit />
-        <NoZoom />
+        <Hit />
         <TgApp />
       </body>
     </html>

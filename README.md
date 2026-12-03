@@ -76,3 +76,18 @@ Android: Chrome → Install app. Panduan pelanggan: `public/orbit-guide.pdf`.
 2. Selepas deploy, owner buka `/api/tg/setup` sekali (dengan kod owner) untuk sambung webhook ke `/api/tg/hook`. Ia semak token dengan `getMe` dahulu.
    Tukar token (BotFather `/revoke`) = kemas kini env di Vercel, redeploy, buka `/api/tg/setup` semula.
 3. `.github/workflows/alerts.yml` panggil `/api/cron` setiap 5 minit untuk hantar alert harga & smart-money.
+
+### Peringatan renew (tiada auto-renew)
+
+3 hari dan 1 hari sebelum plan berbayar tamat (`lib/remind.ts`, dipanggil oleh `/api/cron`):
+- **Telegram** — Ultra yang dah connect alert, atau sesiapa (Pro/Ultra) yang tekan *Renewal reminders → Connect Telegram* di tab Pro.
+- **Notifikasi telefon (Web Push)** — *Renewal reminders → Turn on notifications*. iPhone: mesti Add to Home Screen dulu.
+  Kunci VAPID diterbitkan dari `ORBIT_SECRET` (tiada setup); boleh ganti dengan `VAPID_PUBLIC_KEY` / `VAPID_PRIVATE_KEY`.
+- **Dalam app** — banner dan kotak bayar terbuka sendiri dalam 3 hari terakhir.
+Bila renew, link Telegram & notifikasi dipindah ke kod baru.
+
+### Link admin untuk bot AI (baca sahaja)
+
+`/admin` → **AI bot link** → Create. Link `https://www.orbitonsol.com/admin?token=…` buka **page admin yang sama** (data dirender di server,
+jadi bot tanpa JavaScript pun nampak), tanpa alat yang boleh ubah apa-apa. Token sama juga jalan di `/api/admin?token=…` (JSON) dan
+`/api/admin/feed?token=…&format=text` (ringkasan). Kalau link bocor: **New link** (yang lama terus mati) atau **Turn off**.

@@ -7,6 +7,7 @@ import { CopyButton } from "./Copy";
 import { api, getKey, keyExpiry, onKeyChange, setKey } from "./key";
 import { ADMIN_WA_DISPLAY, adminWa } from "./contact";
 import PlanCards from "./PlanCards";
+import { leftText, paidCode, RemindCard, renewDue } from "./Renew";
 import TelegramCard, { CommunityCard } from "./Telegram";
 import { TrialCard, useTrial } from "./Trial";
 import { trialKey } from "./trial";
@@ -58,6 +59,28 @@ export default function Subscribe() {
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  // Last 3 days of a paid plan (no auto-renew): open the payment box on the current plan.
+  // Reached from the in-app banner (orbit:renew event) or the Telegram reminder (/?tab=sub&renew=1).
+  useEffect(() => {
+    const open = (scroll: boolean) => {
+      const due = renewDue();
+      if (!due) return;
+      setPick((p) => ({ ...p, tier: due.tier }));
+      setRenew(true);
+      if (scroll) setTimeout(() => document.querySelector(".card.pay")?.scrollIntoView({ behavior: "smooth" }), 150);
+    };
+    const url = new URL(window.location.href);
+    const fromLink = url.searchParams.get("renew") === "1";
+    if (fromLink) {
+      url.searchParams.delete("renew");
+      window.history.replaceState(null, "", url.pathname + url.search + url.hash);
+    }
+    open(fromLink);
+    const onRenew = () => open(true);
+    window.addEventListener("orbit:renew", onRenew);
+    return () => window.removeEventListener("orbit:renew", onRenew);
+  }, [key]);
 
   const exp = keyExpiry(key);
   const active = !!exp && exp > Date.now();
@@ -113,12 +136,18 @@ export default function Subscribe() {
 
       {active && key && (
         <div className="card">
-          <div className="alert ok" style={{ marginBottom: 12 }}>
+          <div className={`alert ${renewDue(key) ? "danger" : "ok"}`} style={{ marginBottom: 12 }}>
             {exp! > Date.UTC(2090, 0, 1) ? (
               <strong>Lifetime {tierName} access (complimentary)</strong>
             ) : (
               <>
                 <strong>ORBIT {tierName} active until {date(exp!)}</strong> ({Math.ceil((exp! - Date.now()) / 86_400_000)} days left)
+                {renewDue(key) && (
+                  <>
+                    <br />
+                    Ends in {leftText(exp! - Date.now())}. There&apos;s no auto-renew: pay below to extend. Days left carry over.
+                  </>
+                )}
               </>
             )}
           </div>
@@ -147,6 +176,7 @@ export default function Subscribe() {
 
       {!active && <RestoreKey onDone={load} />}
 
+      {active && paidCode(key) && <RemindCard />}
       {active && tier === "ultra" && <TelegramCard />}
       <CommunityCard />
 

@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { keyFrom, readSignedKey, signKey, verifyKey } from "@/lib/auth";
 import { kvConfigured, kvGet, setOnce } from "@/lib/kv";
+import { carryCode } from "@/lib/remind";
 import { PROMO_HOURS } from "@/lib/trial";
 import { countryOf, logEvent } from "@/lib/events";
 import { DAYS, findByReference, isPlan, payConfig, plans, refFromSecret, solUsd, USDC_MINT, verifyPayment, type Payment, type PlanId } from "@/lib/pay";
@@ -59,6 +60,7 @@ function issue(req: Request, pay: Payment, signature: string) {
 /** Issue the code and record the payment once (a repeat claim of the same payment is not logged again) */
 async function issueAndLog(req: Request, pay: Payment, signature: string, plan: PlanId) {
   const out = issue(req, pay, signature);
+  if (out.days > 0) await carryCode(req.headers.get("x-orbit-key")?.trim() || null, out.key, out.exp, pay.tier).catch(() => {});
   if (out.days > 0 && kvConfigured() && (await setOnce(`logged:${signature}`, "1", 400 * 86400)))
     await logEvent({ type: "payment", at: pay.at, plan, tier: pay.tier, usd: Math.round(pay.usd * 100) / 100, days: pay.days, payer: pay.payer, tx: signature, country: countryOf(req) });
   return out;

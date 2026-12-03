@@ -8,6 +8,7 @@ import { cachedVerify, verifyPending } from "@/lib/verify";
 import { alertPool, whaleWatch } from "@/lib/whalewatch";
 import { DEFAULT_PREFS, SITE, esc, shortAddr, tgSendCoin, getCommunity, px, tgCall, tgReady, tgSend, usd, type TgSub } from "@/lib/telegram";
 import { fetchSwaps, toSwap } from "@/lib/wallet";
+import { renewReminders } from "@/lib/remind";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
@@ -30,6 +31,10 @@ const open = (ca: string) => ({ text: "Open in ORBIT", url: `${SITE}/?ca=${ca}&s
  */
 export async function GET(req: Request) {
   if (new URL(req.url).searchParams.get("wait") === "1") return tick();
+  // renewal reminders (Telegram + Web Push): no auto-renew, so 3 days and 1 day before a plan ends
+  after(async () => {
+    await renewReminders().catch(() => null);
+  });
   after(async () => {
     await tick();
   });

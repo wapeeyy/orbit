@@ -827,7 +827,7 @@ body.has-install main { padding-bottom: 110px; }
 .sticky-cta .trial-cta-btn.sm { font-size: 10.5px; letter-spacing: 0.12em; padding: 10px 14px; min-height: 40px; }
 
 /* page never zooms; the chart keeps its own pinch-zoom */
-html, body { touch-action: pan-x pan-y; -webkit-text-size-adjust: 100%; }
+html, body { touch-action: manipulation; -webkit-text-size-adjust: 100%; }
 .chart-wrap, .chart-wrap * { touch-action: none; }
 .chart-card.is-full .chart-wrap { touch-action: none; }
 
@@ -1007,3 +1007,12 @@ body:has(div:not([hidden]) > .coin-bar) .install { display: none !important; }
 .wallet-help-btns .buy-link { justify-content: center; min-height: 40px; cursor: pointer; font: inherit; font-size: 13px; font-weight: 600; }
 .wallet-help-btns .buy-link.primary { background: var(--text); color: #000; border-color: var(--text); }
 .wallet-help-more a { color: var(--muted); text-decoration: underline; }
+
+/* Privacy & Terms */
+.legal { max-width: 760px; }
+.legal h1 { font-size: 28px; margin: 12px 0 4px; }
+.legal h2 { font-size: 17px; margin: 22px 0 8px; }
+.legal h2:first-child { margin-top: 0; }
+.legal p, .legal li { line-height: 1.6; }
+.legal ul { padding-left: 20px; }
+.legal a { color: inherit; text-decoration: underline; }
