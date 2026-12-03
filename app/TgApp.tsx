@@ -2,6 +2,7 @@
 
 import { useEffect } from "react";
 import { getKey, keyTier, setKey } from "./key";
+import { reportError } from "./wallet";
 
 type TgWebApp = { initData: string; ready: () => void; expand: () => void; setHeaderColor?: (c: string) => void; setBackgroundColor?: (c: string) => void };
 // coin from the "Open in ORBIT" link, read when this module loads (the page removes ?ca= from the URL right after)
@@ -18,6 +19,17 @@ declare global {
  * Full height, black header, and Ultra signs in by itself for the connected Telegram account.
  */
 export default function TgApp() {
+  // uncaught errors anywhere (wallet extensions, in-app browsers) go to Sentry, not to the user
+  useEffect(() => {
+    const onErr = (e: ErrorEvent) => reportError(e.error ?? e.message, "window.error");
+    const onRej = (e: PromiseRejectionEvent) => reportError(e.reason, "unhandledrejection");
+    window.addEventListener("error", onErr);
+    window.addEventListener("unhandledrejection", onRej);
+    return () => {
+      window.removeEventListener("error", onErr);
+      window.removeEventListener("unhandledrejection", onRej);
+    };
+  }, []);
   useEffect(() => {
     let inTg = false;
     try {

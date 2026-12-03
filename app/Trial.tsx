@@ -2,7 +2,9 @@
 
 import { useEffect, useState } from "react";
 import { PROMO_USD, TRIAL_DAYS, TRIAL_ULTRA_USD } from "@/lib/trial";
-import { startTrial, trialState, walletLinks } from "./trial";
+import { startTrial, trialState } from "./trial";
+import { reportError } from "./wallet";
+import { useInApp, WalletHelp } from "./WalletHelp";
 import { onKeyChange } from "./key";
 
 export function useTrial() {
@@ -34,13 +36,16 @@ export function TrialCard({ onStarted }: { onStarted: () => void }) {
   const go = async () => {
     setBusy(true);
     setMsg(null);
-    const r = await startTrial();
+    const r = await startTrial().catch((e) => {
+      reportError(e, "TrialCard");
+      return { ok: false as const, error: "Couldn't start the trial here. Open ORBIT in Phantom or your normal browser and try again." };
+    });
     setBusy(false);
     if (r.ok) return onStarted();
     if (r.error === "no-wallet") return setNoWallet(true);
     setMsg(r.error);
   };
-  const links = noWallet ? walletLinks() : null;
+  const app = useInApp();
   return (
     <div className="card trial-card">
       <span className="trial-eyebrow">Free for {TRIAL_DAYS} days</span>
@@ -49,18 +54,13 @@ export function TrialCard({ onStarted }: { onStarted: () => void }) {
         Every Pro feature for {TRIAL_DAYS} days — no payment. Connect your Solana wallet and sign a message to prove it&apos;s
         yours (signing is free and moves no funds). One trial per wallet.
       </p>
-      {!links ? (
+      {(app || noWallet) && <WalletHelp app={app} />}
+      {!noWallet && (
         <button className="tier-btn pro" onClick={go} disabled={busy}>
           {busy ? "Check your wallet…" : `Start ${TRIAL_DAYS}-day free trial`}
         </button>
-      ) : (
-        <div className="trial-wallets">
-          <p className="small">No wallet found in this browser. Open ORBIT inside your wallet app:</p>
-          <a className="buy-link" href={links.phantom}>Open in Phantom</a>
-          <a className="buy-link" href={links.solflare}>Open in Solflare</a>
-          <p className="small muted">After the trial starts there, copy your activation link (Subscribe tab) to use Pro in Safari / Chrome too.</p>
-        </div>
       )}
+      {noWallet && <p className="small muted">After the trial starts there, copy your activation link (Subscribe tab) to use Pro in Safari / Chrome too.</p>}
       {msg && <div className="alert danger" style={{ marginTop: 10 }}>{msg}</div>}
     </div>
   );

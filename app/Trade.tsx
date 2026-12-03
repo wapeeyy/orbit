@@ -2,13 +2,13 @@
 
 import { useEffect, useState } from "react";
 import { api } from "./key";
-import { walletLinks, walletProvider } from "./trial";
+import { publicKeyOf, reportError, userCancelled, walletProvider, type Provider } from "./wallet";
+import { useInApp, WalletHelp } from "./WalletHelp";
 
 // Ultra: buy / sell this coin from the user's own wallet through Jupiter.
 // ORBIT never holds funds or keys — Jupiter builds the swap, the wallet app signs and sends it.
 const SOL = "So11111111111111111111111111111111111111112";
 type Quote = { inAmount: string; outAmount: string; priceImpactPct: string; routePlan: { swapInfo: { label: string } }[] };
-type Prov = ReturnType<typeof walletProvider> & { signAndSendTransaction?: (tx: unknown) => Promise<{ signature: string } | string> };
 
 const BUYS = [0.1, 0.25, 0.5, 1];
 const SELLS = [25, 50, 100];
@@ -36,12 +36,13 @@ export default function Trade({ ca, symbol, decimals }: { ca: string; symbol: st
     const p = walletProvider();
     if (!p) return setNoWallet(true);
     try {
-      const c = await p.connect();
-      const pk = (c && "publicKey" in c ? c.publicKey : p.publicKey)?.toString() ?? null;
+      const pk = publicKeyOf(await p.connect(), p);
+      if (!pk) return setMsg({ ok: false, text: "Your wallet didn't connect. Try again in Phantom." });
       setOwner(pk);
       refreshBal(pk);
-    } catch {
-      setMsg({ ok: false, text: "Connection cancelled in the wallet." });
+    } catch (e) {
+      if (!userCancelled(e)) reportError(e, "Trade.connect");
+      setMsg({ ok: false, text: userCancelled(e) ? "Connection cancelled in the wallet." : "Couldn't connect the wallet here. Open ORBIT in Phantom and try again." });
     }
   }
 
@@ -75,7 +76,7 @@ export default function Trade({ ca, symbol, decimals }: { ca: string; symbol: st
 
   async function swap() {
     if (!quote || !owner) return;
-    const p = walletProvider() as Prov | null;
+    const p: Provider | null = walletProvider();
     if (!p?.signAndSendTransaction) return setMsg({ ok: false, text: "This wallet can't send transactions from here. Try Phantom or Solflare." });
     setBusy(true);
     setMsg(null);
@@ -90,19 +91,22 @@ export default function Trade({ ca, symbol, decimals }: { ca: string; symbol: st
       const { VersionedTransaction } = await import("@solana/web3.js");
       const tx = VersionedTransaction.deserialize(Uint8Array.from(atob(j.swapTransaction), (c) => c.charCodeAt(0)));
       const res = await p.signAndSendTransaction(tx);
-      const sig = typeof res === "string" ? res : res.signature;
+      const sig = typeof res === "string" ? res : res && typeof res === "object" ? res.signature : undefined;
       setMsg({ ok: true, text: "Sent. It usually lands within a few seconds.", sig });
       setTimeout(() => refreshBal(), 8000);
     } catch (e) {
-      const m = (e as Error).message ?? "";
-      setMsg({ ok: false, text: /reject|cancel|denied/i.test(m) ? "Cancelled in the wallet." : m || "Swap failed." });
+      if (userCancelled(e)) setMsg({ ok: false, text: "Cancelled in the wallet." });
+      else {
+        reportError(e, "Trade.swap", { side });
+        setMsg({ ok: false, text: "Swap didn't go through. Check your wallet and try again." });
+      }
     }
     setBusy(false);
   }
 
   const outUi = quote ? Number(quote.outAmount) / (side === "buy" ? 10 ** decimals : 1e9) : null;
   const impact = quote ? Number(quote.priceImpactPct) * 100 : 0;
-  const links = noWallet ? walletLinks() : null;
+  const app = useInApp();
 
   return (
     <section className="card trade">
@@ -111,12 +115,8 @@ export default function Trade({ ca, symbol, decimals }: { ca: string; symbol: st
         <span className="tier-tag ultra">Ultra</span>
       </div>
       {!owner ? (
-        links ? (
-          <div className="trial-wallets">
-            <p className="small">No wallet in this browser. Open ORBIT inside your wallet app to trade:</p>
-            <a className="buy-link" href={links.phantom}>Open in Phantom</a>
-            <a className="buy-link" href={links.solflare}>Open in Solflare</a>
-          </div>
+        app || noWallet ? (
+          <WalletHelp app={app} what="trade" />
         ) : (
           <button className="tier-btn ultra" onClick={connect}>Connect wallet to trade</button>
         )

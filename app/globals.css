@@ -998,3 +998,12 @@ body:has(div:not([hidden]) > .coin-bar) .install { display: none !important; }
 
 .demo-pos .section-head { flex-wrap: wrap; row-gap: 4px; }
 .demo-pos .section-head b { font-size: 13px; white-space: nowrap; }
+
+/* open in a wallet app (in-app browsers / no wallet) */
+.wallet-help { display: grid; gap: 8px; margin: 10px 0 4px; padding: 12px 14px; border: 1px solid rgba(243,217,164,0.45); border-radius: 12px; background: rgba(243,217,164,0.06); }
+.wallet-help b { font-size: 14px; color: var(--gold); }
+.wallet-help p { margin: 0; }
+.wallet-help-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.wallet-help-btns .buy-link { justify-content: center; min-height: 40px; cursor: pointer; font: inherit; font-size: 13px; font-weight: 600; }
+.wallet-help-btns .buy-link.primary { background: var(--text); color: #000; border-color: var(--text); }
+.wallet-help-more a { color: var(--muted); text-decoration: underline; }
