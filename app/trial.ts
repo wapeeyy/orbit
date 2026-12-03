@@ -1,7 +1,7 @@
 "use client";
 
 import bs58 from "bs58";
-import { PROMO_HOURS, trialMessage } from "@/lib/trial";
+import { PROMO_HOURS, trialMessage, ultraOfferOpen } from "@/lib/trial";
 import { setKey } from "./key";
 import { publicKeyOf, reportError, userCancelled, walletProvider } from "./wallet";
 
@@ -17,7 +17,7 @@ export function trialKey(): string | null {
   }
 }
 
-function payload(k: string | null): { exp: number; trial?: boolean } | null {
+function payload(k: string | null): { exp: number; t?: number; trial?: boolean } | null {
   if (!k) return null;
   try {
     return JSON.parse(atob(k.split(".")[0].replace(/-/g, "+").replace(/_/g, "/")));
@@ -27,11 +27,11 @@ function payload(k: string | null): { exp: number; trial?: boolean } | null {
 }
 
 /** none | active (days left) | offer (ms left on the $10 offer) | over */
-export function trialState(): { s: "none" } | { s: "active"; exp: number } | { s: "offer"; until: number } | { s: "over" } {
+export function trialState(): { s: "none" } | { s: "active"; exp: number; offer: boolean } | { s: "offer"; until: number } | { s: "over" } {
   const p = payload(trialKey());
   if (!p?.trial) return { s: "none" };
   const now = Date.now();
-  if (p.exp > now) return { s: "active", exp: p.exp };
+  if (p.exp > now) return { s: "active", exp: p.exp, offer: ultraOfferOpen(p, now) };
   const until = p.exp + PROMO_HOURS * 3_600_000;
   return until > now ? { s: "offer", until } : { s: "over" };
 }

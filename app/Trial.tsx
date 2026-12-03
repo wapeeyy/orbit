@@ -73,7 +73,7 @@ export function TrialBanner({ onSubscribe }: { onSubscribe: () => void }) {
     return (
       <div className="trial-banner" onClick={onSubscribe}>
         <span>Pro trial · <b>{left(st.exp - Date.now())} left</b></span>
-        <span className="trial-cta">Ultra ${TRIAL_ULTRA_USD} →</span>
+        {st.offer && <span className="trial-cta">Ultra ${TRIAL_ULTRA_USD} →</span>}
       </div>
     );
   if (st.s === "offer")

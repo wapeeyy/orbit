@@ -40,7 +40,7 @@ export function publicKeyOf(res: unknown, p: Provider): string | null {
   return pick(res) ?? pick(p);
 }
 
-/** X / Facebook / Instagram / Telegram in-app browser (no wallet can be injected there) */
+/** X / Facebook / Instagram / Telegram / LINE in-app browser (no wallet can be injected there) */
 export function inAppBrowser(): string | null {
   if (typeof navigator === "undefined") return null;
   const ua = navigator.userAgent || "";
@@ -48,6 +48,7 @@ export function inAppBrowser(): string | null {
   if (/Instagram/i.test(ua)) return "Instagram";
   if (/FBAN|FBAV|FB_IAB/i.test(ua)) return "Facebook";
   if (/Telegram/i.test(ua)) return "Telegram";
+  if (/\bLine\//i.test(ua)) return "LINE";
   try {
     if (document.body.classList.contains("in-tg") || sessionStorage.getItem("orbit.tg") === "1") return "Telegram";
   } catch {}

@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { keyFrom, readSignedKey, signKey, verifyKey } from "@/lib/auth";
 import { kvConfigured, kvGet, setOnce } from "@/lib/kv";
 import { carryCode } from "@/lib/remind";
-import { PROMO_HOURS } from "@/lib/trial";
+import { PROMO_HOURS, ultraOfferOpen } from "@/lib/trial";
 import { countryOf, logEvent } from "@/lib/events";
 import { DAYS, findByReference, isPlan, payConfig, plans, refFromSecret, solUsd, USDC_MINT, verifyPayment, type Payment, type PlanId } from "@/lib/pay";
 
@@ -31,7 +31,7 @@ export async function GET(req: Request) {
       usdcMint: USDC_MINT,
       days: DAYS,
       plans: plans(),
-      active: key ? { exp: key.exp, tier: key.tier ?? "pro", trial: !!key.trial } : null,
+      active: key ? { exp: key.exp, tier: key.tier ?? "pro", trial: !!key.trial, ultraOffer: !!key.trial && ultraOfferOpen(key) } : null,
       trials: kvConfigured(),
     },
     { headers: nocache },
@@ -85,6 +85,8 @@ export async function POST(req: Request) {
     const t = readSignedKey(body.trial);
     if (!t?.trial || !t.w) return fail("This offer is only for people on the free trial.", 403);
     if (Date.now() > t.exp + 3_600_000) return fail("Your trial has ended, so the $5 Ultra offer has too.", 403);
+    // opens on day 3 of the trial (server start time in the signed key); 10 min grace for clock skew
+    if (!ultraOfferOpen(t, Date.now() + 600_000, 3_600_000)) return fail("The $5 Ultra offer opens on day 3 of your trial.", 403);
     promoWallet = t.w;
     promoKey = "ultratrial";
   }

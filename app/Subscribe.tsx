@@ -25,7 +25,7 @@ type Config = {
   days: number;
   solUsd: number | null;
   plans?: Record<string, { tier: "pro" | "ultra"; usd: number; days: number; yearly: boolean }>;
-  active: { exp: number; tier?: "pro" | "ultra"; trial?: boolean } | null;
+  active: { exp: number; tier?: "pro" | "ultra"; trial?: boolean; ultraOffer?: boolean } | null;
   trials?: boolean;
 };
 
@@ -88,7 +88,8 @@ export default function Subscribe() {
   const tierName = tier === "ultra" ? "Ultra" : "Pro";
   const trial = useTrial();
   const promo = !active && trial.s === "offer";
-  const inTrial = active && trial.s === "active" && !!cfg?.active?.trial;
+  // $5 Ultra offer: from day 3 of the trial (or its last 2 days); the server decides (cfg.active.ultraOffer)
+  const inTrial = active && trial.s === "active" && !!cfg?.active?.trial && !!cfg?.active?.ultraOffer;
 
   return (
     <section>
