@@ -9,6 +9,7 @@ import { alertPool, whaleWatch } from "@/lib/whalewatch";
 import { DEFAULT_PREFS, SITE, esc, shortAddr, tgSendCoin, getCommunity, px, tgCall, tgReady, tgSend, usd, type TgSub } from "@/lib/telegram";
 import { fetchSwaps, toSwap } from "@/lib/wallet";
 import { renewReminders } from "@/lib/remind";
+import { refreshDiscover } from "@/lib/discover";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
@@ -34,6 +35,10 @@ export async function GET(req: Request) {
   // Runs on both paths (queued and ?wait=1) so one scheduler is enough.
   after(async () => {
     await renewReminders().catch(() => null);
+  });
+  // Discover list + ORBIT Verified checks, stored in Redis for /api/discover
+  after(async () => {
+    await refreshDiscover().catch(() => null);
   });
   // whales on all ORBIT pairs: one short pass per tick (lib/whalewatch.ts)
   after(async () => {
