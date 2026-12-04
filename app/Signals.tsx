@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { api } from "./key";
 import type { Closed, Pick, PicksState } from "@/lib/picks";
+import { okStatus, pollVisible } from "./poll";
 
 // Ultra: ORBIT Scalp & Hold. Coins that passed every check, each with an entry zone, target, stop and a public track record.
 type Data = { scalp: PicksState | null; hold: PicksState | null; record: Record<"scalp" | "hold", { closed: Closed[]; open: number }> };
@@ -25,13 +26,16 @@ export default function Signals({ onOpen, demo }: { onOpen: (ca: string) => void
       api("/api/picks")
         .then(async (r) => {
           const j = await r.json();
-          if (!r.ok) throw new Error(j.error ?? `HTTP ${r.status}`);
+          if (!r.ok) throw Object.assign(new Error(j.error ?? `HTTP ${r.status}`), { status: r.status });
           setD(j);
+          return true;
         })
-        .catch((e) => setErr(e.message));
+        .catch((e) => {
+          setErr(e.message);
+          return okStatus(e.status ?? 0);
+        });
     load();
-    const iv = setInterval(load, 60_000);
-    return () => clearInterval(iv);
+    return pollVisible(load, 60_000);
   }, [demo]);
 
   const st = d?.[kind] ?? null;

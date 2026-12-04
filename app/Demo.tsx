@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { fmtPrice } from "./Chart";
 import { buy, FEE, load, onDemoChange, prices, reset, sell, START_SOL, type DemoState } from "./demo";
+import { pollVisible } from "./poll";
 
 const sol = (n: number, d = 3) => `${n.toLocaleString("en-US", { maximumFractionDigits: d, minimumFractionDigits: Math.min(2, d) })} SOL`;
 const pct = (n: number) => `${n > 0 ? "+" : ""}${n.toFixed(Math.abs(n) >= 100 ? 0 : 1)}%`;
@@ -40,8 +41,7 @@ export default function Demo({ onOpen }: { onOpen: (ca: string) => void }) {
 
   useEffect(() => {
     refresh();
-    const t = setInterval(refresh, 15_000);
-    return () => clearInterval(t);
+    return pollVisible(refresh, 15_000);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [refresh, held.join(",")]);
 

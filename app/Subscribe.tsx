@@ -13,6 +13,7 @@ import { TrialCard, useTrial } from "./Trial";
 import { trialKey } from "./trial";
 import { PROMO_USD, TRIAL_ULTRA_USD } from "@/lib/trial";
 import type { Billing, Tier } from "./plans";
+import { pollVisible } from "./poll";
 
 type Config = {
   ready: boolean;
@@ -261,24 +262,33 @@ function PayBox({ cfg, plan, onPaid }: { cfg: Config; plan: string; onPaid: (key
     onPaid(key);
   };
 
-  // Check automatically every 6 seconds while this page is open (QR / wallet button payments)
+  // Check automatically while this page is open (QR / wallet button payments): every 6 s for the first
+  // minute, then every 15 s, for up to 30 minutes. Paused while the tab is hidden; checks at once on return.
   useEffect(() => {
     let dead = false;
     const started = Date.now();
+    let stop: () => void = () => {};
     const tick = async () => {
-      if (dead || Date.now() - started > 30 * 60_000) return;
+      if (dead) return;
+      if (Date.now() - started > 30 * 60_000) return stop();
       try {
         const { ok, j } = await claim({ secret, plan, trial: plan === "pro-promo" || plan === "ultra-trial" ? trialKey() : undefined });
         if (dead) return;
-        if (ok && j.key) return done(j.key);
+        if (ok && j.key) {
+          stop();
+          return done(j.key);
+        }
         if (!ok && !j.pending) setStatus(j.error);
       } catch {}
-      setTimeout(tick, 6000);
     };
-    const t = setTimeout(tick, 1500);
+    const t = setTimeout(() => {
+      tick();
+      stop = pollVisible(tick, () => (Date.now() - started < 60_000 ? 6000 : 15_000));
+    }, 1500);
     return () => {
       dead = true;
       clearTimeout(t);
+      stop();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [secret, plan]);
