@@ -1,4 +1,5 @@
 import { after, NextResponse } from "next/server";
+import { cronAllowed } from "@/lib/cronauth";
 import { kvConfigured, kvGet, kvPipeline } from "@/lib/kv";
 import { dexInfo } from "@/lib/marketwatch";
 import { notifyClosed, notifyNewPicks, notifyRemoved } from "@/lib/picknotify";
@@ -16,6 +17,7 @@ export const maxDuration = 60;
  * work after the response, so the caller never times out; ?wait=1 runs it inline and returns the result.
  */
 export async function GET(req: Request) {
+  if (!cronAllowed(req)) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   if (new URL(req.url).searchParams.get("wait") === "1") return tick();
   after(async () => {
     await tick();

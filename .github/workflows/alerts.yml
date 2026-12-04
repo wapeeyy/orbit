@@ -14,10 +14,15 @@ jobs:
     timeout-minutes: 10
     steps:
       - name: Tick every minute
+        env:
+          # optional: set the repo secret CRON_SECRET to the same value as the Vercel env var CRON_SECRET
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
         run: |
+          AUTH=()
+          if [ -n "$CRON_SECRET" ]; then AUTH=(-H "Authorization: Bearer $CRON_SECRET"); fi
           for i in 1 2 3 4 5; do
-            curl -fsS --max-time 55 https://www.orbitonsol.com/api/cron?wait=1 || true
-            curl -fsS --max-time 58 https://www.orbitonsol.com/api/picks/refresh?wait=1 || true
+            curl -fsS --max-time 55 "${AUTH[@]}" https://www.orbitonsol.com/api/cron?wait=1 || true
+            curl -fsS --max-time 58 "${AUTH[@]}" https://www.orbitonsol.com/api/picks/refresh?wait=1 || true
             echo
             if [ "$i" -lt 5 ]; then sleep 30; fi
           done

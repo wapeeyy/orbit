@@ -1,4 +1,5 @@
 import { after, NextResponse } from "next/server";
+import { cronAllowed } from "@/lib/cronauth";
 import { kvConfigured, kvGet, kvPipeline, setOnce } from "@/lib/kv";
 import { allPairs, bigTrades, buyingSurge, dexInfo, poolActivity, trending, walletRush } from "@/lib/marketwatch";
 import { solUsd } from "@/lib/pay";
@@ -31,6 +32,7 @@ const open = (ca: string) => ({ text: "Open in ORBIT", url: `${SITE}/?ca=${ca}&s
  * work after the response, so the caller never times out; ?wait=1 runs it inline and returns the result.
  */
 export async function GET(req: Request) {
+  if (!cronAllowed(req)) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   // renewal reminders (Telegram + Web Push): no auto-renew, so 3 days and 1 day before a plan ends.
   // Runs on both paths (queued and ?wait=1) so one scheduler is enough.
   after(async () => {
