@@ -23,7 +23,7 @@ export async function GET(req: Request) {
   const key = `pairs:${list}:${page}`;
   if (kvConfigured()) {
     const hit = await kvGet(key).catch(() => null);
-    if (hit) return new NextResponse(hit, { headers: { "content-type": "application/json", "cache-control": "public, max-age=20", "x-cache": "hit" } });
+    if (hit) return new NextResponse(hit, { headers: { "content-type": "application/json", "cache-control": "public, s-maxage=20, stale-while-revalidate=40", "x-cache": "hit" } });
   }
   const url = `https://api.geckoterminal.com/api/v2/networks/solana/${path}${path.includes("?") ? "&" : "?"}page=${page}&include=base_token,dex`;
   for (let attempt = 0; attempt < 2; attempt++) {
@@ -32,7 +32,7 @@ export async function GET(req: Request) {
     if (r.ok) {
       const body = await r.text();
       if (kvConfigured()) await kvPipeline([["SET", key, body, "EX", 45]]).catch(() => {});
-      return new NextResponse(body, { headers: { "content-type": "application/json", "cache-control": "public, max-age=20", "x-cache": "miss" } });
+      return new NextResponse(body, { headers: { "content-type": "application/json", "cache-control": "public, s-maxage=20, stale-while-revalidate=40", "x-cache": "miss" } });
     }
     if (r.status !== 429) return NextResponse.json({ error: `GeckoTerminal ${r.status}` }, { status: 502 });
     await new Promise((x) => setTimeout(x, 2000));

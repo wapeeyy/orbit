@@ -9,5 +9,5 @@ export const maxDuration = 30;
 export async function GET() {
   if (!kvConfigured() || !tgReady()) return NextResponse.json({ channel: null });
   const c = await getCommunity();
-  return NextResponse.json({ channel: c.public?.link ?? null, bot: `https://t.me/${tgName()}` }, { headers: { "cache-control": "public, max-age=300" } });
+  return NextResponse.json({ channel: c.public?.link ?? null, bot: `https://t.me/${tgName()}` }, { headers: { "cache-control": "public, max-age=300, s-maxage=300" } });
 }
