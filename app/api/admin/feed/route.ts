@@ -4,6 +4,7 @@ import { readEvents, readTraffic, type OrbitEvent } from "@/lib/events";
 import { kvConfigured, kvPipeline } from "@/lib/kv";
 
 export const dynamic = "force-dynamic";
+export const maxDuration = 30;
 const DAY = 86_400_000;
 const headers = { "cache-control": "no-store", "x-robots-tag": "noindex" };
 

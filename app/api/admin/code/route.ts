@@ -3,6 +3,7 @@ import { keyFrom, signKey } from "@/lib/auth";
 import { logEvent } from "@/lib/events";
 
 export const dynamic = "force-dynamic";
+export const maxDuration = 30;
 
 /**
  * Owner only: make a free access code for an influencer, a giveaway winner or a partner.

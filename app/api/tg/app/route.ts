@@ -3,6 +3,7 @@ import { kvConfigured, kvGet } from "@/lib/kv";
 import { tgReady, tgVerifyInitData, type TgSub } from "@/lib/telegram";
 
 export const dynamic = "force-dynamic";
+export const maxDuration = 30;
 const nocache = { "cache-control": "no-store" };
 
 /**

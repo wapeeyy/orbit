@@ -4,6 +4,7 @@ import { botLink, dropBotToken, getBotToken, newBotToken } from "@/lib/adminbot"
 import { kvConfigured } from "@/lib/kv";
 
 export const dynamic = "force-dynamic";
+export const maxDuration = 30;
 const nocache = { "cache-control": "no-store" };
 
 function owner(req: Request) {

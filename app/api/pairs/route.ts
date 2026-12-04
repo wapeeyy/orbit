@@ -1,7 +1,9 @@
 import { NextResponse } from "next/server";
 import { kvConfigured, kvGet, kvPipeline } from "@/lib/kv";
+import { upstream } from "@/lib/net";
 
 export const dynamic = "force-dynamic";
+export const maxDuration = 20;
 
 // Shared, cached copy of GeckoTerminal pair lists: used by the Discover table when the browser
 // is rate-limited by GeckoTerminal. One fetch per list/page every 45 s for all visitors.
@@ -25,7 +27,8 @@ export async function GET(req: Request) {
   }
   const url = `https://api.geckoterminal.com/api/v2/networks/solana/${path}${path.includes("?") ? "&" : "?"}page=${page}&include=base_token,dex`;
   for (let attempt = 0; attempt < 2; attempt++) {
-    const r = await fetch(url, { headers: { accept: "application/json" }, cache: "no-store" });
+    const r = await fetch(url, { headers: { accept: "application/json" }, cache: "no-store", signal: upstream() }).catch(() => null);
+    if (!r) return NextResponse.json({ error: "GeckoTerminal timed out" }, { status: 502 });
     if (r.ok) {
       const body = await r.text();
       if (kvConfigured()) await kvPipeline([["SET", key, body, "EX", 45]]).catch(() => {});

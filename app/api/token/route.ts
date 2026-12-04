@@ -4,6 +4,7 @@ import { getHolders, isValidMint } from "@/lib/holders";
 import { canView } from "@/lib/auth";
 
 export const dynamic = "force-dynamic";
+export const maxDuration = 30;
 
 export async function GET(req: Request) {
   const ca = new URL(req.url).searchParams.get("ca")?.trim() ?? "";

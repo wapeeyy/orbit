@@ -3,6 +3,7 @@ import { keyFrom } from "@/lib/auth";
 import { isValidMint, rpc } from "@/lib/holders";
 
 export const dynamic = "force-dynamic";
+export const maxDuration = 30;
 
 /** Ultra (trade box): SOL + one token balance of a wallet */
 export async function GET(req: Request) {

@@ -5,6 +5,7 @@ import { readEvents, readTraffic } from "@/lib/events";
 import { kvConfigured } from "@/lib/kv";
 
 export const dynamic = "force-dynamic";
+export const maxDuration = 30;
 
 /** Owner (access code) or the read-only admin link (?token= / Bearer): trials, payments and revenue */
 export async function GET(req: Request) {

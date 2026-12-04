@@ -1,5 +1,6 @@
 import { createHash, createHmac, timingSafeEqual } from "node:crypto";
 import { kvGet, kvPipeline, setOnce } from "./kv";
+import { upstream } from "./net";
 
 // Telegram bot (@OrbitOnSolBot): personal Ultra alerts, the public ORBIT channel and the private ORBIT Ultra group.
 // Env: TELEGRAM_BOT_TOKEN (from @BotFather), TELEGRAM_BOT_NAME (the bot's username, without @).
@@ -22,6 +23,7 @@ export async function tgCall<T = unknown>(method: string, body: Record<string, u
       headers: { "content-type": "application/json" },
       body: JSON.stringify(body),
       cache: "no-store",
+      signal: upstream(),
     });
     return await r.json();
   } catch (e) {

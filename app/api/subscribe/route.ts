@@ -7,6 +7,7 @@ import { countryOf, logEvent } from "@/lib/events";
 import { DAYS, findByReference, isPlan, payConfig, plans, refFromSecret, solUsd, USDC_MINT, verifyPayment, type Payment, type PlanId } from "@/lib/pay";
 
 export const dynamic = "force-dynamic";
+export const maxDuration = 30;
 const nocache = { "cache-control": "no-store" };
 
 /** Price & wallet for the Subscribe page, plus access-code status (x-orbit-key header) */

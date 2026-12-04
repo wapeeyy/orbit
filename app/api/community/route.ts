@@ -3,6 +3,7 @@ import { kvConfigured } from "@/lib/kv";
 import { getCommunity, tgName, tgReady } from "@/lib/telegram";
 
 export const dynamic = "force-dynamic";
+export const maxDuration = 30;
 
 /** Public: link to the ORBIT Telegram community channel (for everyone) */
 export async function GET() {

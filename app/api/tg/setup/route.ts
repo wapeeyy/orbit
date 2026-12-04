@@ -3,6 +3,7 @@ import { keyFrom } from "@/lib/auth";
 import { tgCall, tgHookSecret, tgReady, tgToken } from "@/lib/telegram";
 
 export const dynamic = "force-dynamic";
+export const maxDuration = 30;
 
 /** Owner only: point the Telegram bot at /api/tg/hook (run once after setting TELEGRAM_BOT_TOKEN) */
 export async function GET(req: Request) {

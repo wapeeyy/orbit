@@ -4,6 +4,7 @@ import { kvGet, kvPipeline } from "@/lib/kv";
 import { subId, tgSend, type TgSub } from "@/lib/telegram";
 
 export const dynamic = "force-dynamic";
+export const maxDuration = 30;
 
 /** Owner only: mark the Telegram chat already connected with this owner code as the bot owner */
 export async function POST(req: Request) {

@@ -6,6 +6,7 @@ import { kvConfigured, kvGet, kvPipeline } from "@/lib/kv";
 import { DEFAULT_PREFS, getCommunity, subId, tgName, tgReady, type TgSub } from "@/lib/telegram";
 
 export const dynamic = "force-dynamic";
+export const maxDuration = 30;
 const nocache = { "cache-control": "no-store" };
 
 /** Ultra: Telegram link status, a one-time connect link, and the Ultra group link once connected */

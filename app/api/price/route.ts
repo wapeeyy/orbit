@@ -1,8 +1,10 @@
 import { NextResponse } from "next/server";
 import { isValidMint } from "@/lib/holders";
 import { SOL_MINT } from "@/lib/pay";
+import { isTimeout, upstream } from "@/lib/net";
 
 export const dynamic = "force-dynamic";
+export const maxDuration = 15;
 
 type Pair = {
   baseToken: { address: string; name: string; symbol: string };
@@ -19,7 +21,7 @@ export async function GET(req: Request) {
   const cas = (new URL(req.url).searchParams.get("cas") ?? "").split(",").filter(isValidMint).slice(0, 29);
   const ids = [SOL_MINT, ...cas.filter((c) => c !== SOL_MINT)];
   try {
-    const r = await fetch(`https://api.dexscreener.com/tokens/v1/solana/${ids.join(",")}`, { cache: "no-store" });
+    const r = await fetch(`https://api.dexscreener.com/tokens/v1/solana/${ids.join(",")}`, { cache: "no-store", signal: upstream() });
     if (!r.ok) throw new Error(`DexScreener ${r.status}`);
     const pairs = (await r.json()) as Pair[];
     const best = new Map<string, Pair>();
@@ -38,6 +40,6 @@ export async function GET(req: Request) {
     }
     return NextResponse.json({ solUsd, prices }, { headers: { "cache-control": "public, s-maxage=15, stale-while-revalidate=30" } });
   } catch (e) {
-    return NextResponse.json({ error: (e as Error).message }, { status: 502 });
+    return NextResponse.json({ error: isTimeout(e) ? "DexScreener timed out" : (e as Error).message }, { status: 502 });
   }
 }
