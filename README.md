@@ -77,6 +77,24 @@ Android: Chrome → Install app. Panduan pelanggan: `public/orbit-guide.pdf`.
    Tukar token (BotFather `/revoke`) = kemas kini env di Vercel, redeploy, buka `/api/tg/setup` semula.
 3. `.github/workflows/alerts.yml` panggil `/api/cron` setiap 5 minit untuk hantar alert harga & smart-money.
 
+### Penjadual (cron) — satu sahaja, dengan `CRON_SECRET`
+
+`/api/cron` (alert, whale, Discover, renewal reminders) dan `/api/picks/refresh` (Scalp & Hold) perlu dipanggil
+**sekali seminit**. Sekarang ada dua penjadual: **cron-job.org** (tanpa `wait`, jawab serta-merta) dan
+**GitHub Actions** `alerts.yml` (`?wait=1`, sandaran). Dua-dua laluan kini jalankan kerja yang sama
+(tick, satu pusingan whale, Discover, renewal reminders), jadi **satu penjadual sudah cukup**.
+
+1. Jana rahsia rawak (contoh `openssl rand -hex 32`). Jangan tampal di mana-mana chat.
+2. Vercel → Project → Settings → Environment Variables: tambah `CRON_SECRET` (Production + Preview), redeploy.
+   Selagi `CRON_SECRET` tidak diset, route kekal terbuka seperti dulu (tiada alert terputus semasa peralihan).
+3. cron-job.org → setiap job (`/api/cron`, `/api/picks/refresh`) → Advanced → Headers:
+   `Authorization: Bearer <CRON_SECRET>`.
+4. GitHub → repo → Settings → Secrets and variables → Actions → `CRON_SECRET` (nilai sama) — workflow hantar
+   header itu sendiri kalau secret wujud.
+5. Pilih **satu** penjadual: disyorkan kekalkan cron-job.org dan matikan jadual GitHub
+   (Actions → ORBIT alerts → ⋯ → Disable workflow). Atau sebaliknya: matikan job cron-job.org dan kekalkan GitHub.
+   Kesan sampingan: tiada — `?wait=1` kini juga jalankan renewal reminders, whale dan Discover.
+
 ### Peringatan renew (tiada auto-renew)
 
 3 hari dan 1 hari sebelum plan berbayar tamat (`lib/remind.ts`, dipanggil oleh `/api/cron`):

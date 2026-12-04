@@ -1,3 +1,5 @@
+import { upstream } from "./net";
+
 // Upstash Redis melalui REST (Vercel → Storage → Upstash Redis mengisi env ni sendiri)
 function cfg() {
   const url = process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL;
@@ -15,6 +17,7 @@ async function cmd<T>(...args: (string | number)[]): Promise<T> {
     headers: { authorization: `Bearer ${c.token}`, "content-type": "application/json" },
     body: JSON.stringify(args),
     cache: "no-store",
+    signal: upstream(),
   });
   const j = await res.json();
   if (j.error) throw new Error(`Redis: ${j.error}`);
@@ -46,6 +49,7 @@ export async function kvPipeline(cmds: (string | number)[][]) {
     headers: { authorization: `Bearer ${c.token}`, "content-type": "application/json" },
     body: JSON.stringify(cmds),
     cache: "no-store",
+    signal: upstream(),
   });
   const j = (await res.json()) as { result?: unknown; error?: string }[];
   return j.map((x) => x.result);

@@ -218,6 +218,32 @@ async function deepCheck(c: Cand, kind: Kind): Promise<Pick | null> {
 type Job = { kind: Kind; started: number; scanned: number; queue: Cand[]; tries: Record<string, number>; out: Pick[]; failed: Record<string, number>; why?: Record<string, string> };
 
 /** True while a rebuild is part-way through (it continues on the next call) */
+/** Minutes between Scalp list rebuilds (env PICKS_SCALP_EVERY_MIN, default 10) */
+export const scalpEveryMin = () => {
+  const n = Number(process.env.PICKS_SCALP_EVERY_MIN);
+  return Number.isFinite(n) && n >= 3 ? n : 10;
+};
+/** Time per /api/picks/refresh call for the strict checks (env PICKS_BUDGET_MS, default 20000) */
+export const picksBudgetMs = () => {
+  const n = Number(process.env.PICKS_BUDGET_MS);
+  return Number.isFinite(n) && n >= 12_000 ? Math.min(n, 45_000) : 20_000;
+};
+
+// Open track-record entries (picks:open:<kind>:<ca>) are listed in a Redis set per kind instead of KEYS
+// (KEYS scans the whole database). The first call after deploy fills the sets from KEYS once.
+const IDX = (kind: Kind) => `picks:openidx:${kind}`;
+async function openKeys(kind: Kind): Promise<string[]> {
+  const [members, ready] = (await kvPipeline([["SMEMBERS", IDX(kind)], ["GET", "picks:openidx:ready"]])) as [string[] | null, string | null];
+  if (ready) return members ?? [];
+  for (const k of ["scalp", "hold"] as Kind[]) {
+    const [keys] = (await kvPipeline([["KEYS", `picks:open:${k}:*`]])) as [string[] | null];
+    if (keys?.length) await kvPipeline([["SADD", IDX(k), ...keys]]);
+  }
+  await kvPipeline([["SET", "picks:openidx:ready", "1"]]);
+  const [again] = (await kvPipeline([["SMEMBERS", IDX(kind)]])) as [string[] | null];
+  return again ?? [];
+}
+
 export async function jobRunning(kind: Kind) {
   return kvConfigured() && !!(await kvGet(`picks:job:${kind}`));
 }
@@ -227,7 +253,7 @@ export async function jobRunning(kind: Kind) {
  * time budget runs out and saves progress; coins whose data failed go back in the queue (up to 3 tries).
  * The published list only changes once the whole shortlist is done. Keeps the original pick time / price.
  */
-export async function refreshPicks(kind: Kind, budgetMs = 45_000): Promise<PicksState & { done: boolean; fresh?: Pick[]; removed?: Removed[] }> {
+export async function refreshPicks(kind: Kind, budgetMs = picksBudgetMs()): Promise<PicksState & { done: boolean; fresh?: Pick[]; removed?: Removed[] }> {
   deadline = Date.now() + budgetMs;
   const jk = `picks:job:${kind}`;
   const saved = kvConfigured() ? await kvGet(jk) : null;
@@ -256,7 +282,7 @@ export async function refreshPicks(kind: Kind, budgetMs = 45_000): Promise<Picks
     await wait(400);
   }
   // give up on a job that drags on (stale prices)
-  const stale = Date.now() - job.started > (kind === "scalp" ? 8 : 30) * 60_000;
+  const stale = Date.now() - job.started > (kind === "scalp" ? Math.max(8, scalpEveryMin() + 2) : 30) * 60_000;
   const done = !job.queue.length || job.out.length >= 5 || stale;
   if (stale && job.queue.length) job.failed["Data unavailable"] = (job.failed["Data unavailable"] ?? 0) + job.queue.length;
   if (!done) {
@@ -282,7 +308,11 @@ export async function refreshPicks(kind: Kind, budgetMs = 45_000): Promise<Picks
   if (kvConfigured()) {
     await kvPipeline([["SET", `picks:${kind}`, JSON.stringify(state)], ["DEL", jk]]);
     // open a track-record entry for every new pick
-    for (const p of out) await kvPipeline([["SET", `picks:open:${kind}:${p.ca}`, JSON.stringify({ kind, ca: p.ca, symbol: p.symbol, entry: p.pickedPrice, target: p.target, stop: p.stop, at: p.pickedAt }), "NX"]]);
+    await openKeys(kind); // make sure the index exists before adding to it
+    for (const p of out) {
+      const key = `picks:open:${kind}:${p.ca}`;
+      await kvPipeline([["SET", key, JSON.stringify({ kind, ca: p.ca, symbol: p.symbol, entry: p.pickedPrice, target: p.target, stop: p.stop, at: p.pickedAt }), "NX"], ["SADD", IDX(kind), key]]);
+    }
   }
   return { ...state, done, fresh, removed };
 }
@@ -298,10 +328,13 @@ export async function settlePicks(prices: Map<string, number>): Promise<Closed[]
   const done: Closed[] = [];
   if (!kvConfigured()) return done;
   for (const kind of ["scalp", "hold"] as Kind[]) {
-    const [keys] = (await kvPipeline([["KEYS", `picks:open:${kind}:*`]])) as [string[]];
-    for (const key of keys ?? []) {
+    const keys = await openKeys(kind);
+    for (const key of keys) {
       const raw = await kvGet(key);
-      if (!raw) continue;
+      if (!raw) {
+        await kvPipeline([["SREM", IDX(kind), key]]);
+        continue;
+      }
       const o = JSON.parse(raw) as { kind: Kind; ca: string; symbol: string; entry: number; target: number; stop: number; at: number };
       const now = prices.get(o.ca);
       const maxAge = kind === "scalp" ? 86_400_000 : 30 * 86_400_000;
@@ -309,7 +342,7 @@ export async function settlePicks(prices: Map<string, number>): Promise<Closed[]
       if (!result) continue;
       const exit = now ?? o.entry;
       const closed: Closed = { kind, ca: o.ca, symbol: o.symbol, entry: o.entry, exit, pct: pct(exit, o.entry), result, at: o.at, closedAt: Date.now() };
-      await kvPipeline([["LPUSH", `picks:closed:${kind}`, JSON.stringify(closed)], ["LTRIM", `picks:closed:${kind}`, 0, 199], ["DEL", key]]);
+      await kvPipeline([["LPUSH", `picks:closed:${kind}`, JSON.stringify(closed)], ["LTRIM", `picks:closed:${kind}`, 0, 199], ["DEL", key], ["SREM", IDX(kind), key]]);
       done.push(closed);
       // target, stop or time reached: take the coin off the live list now, not at the next rebuild
       const st = await readPicks(kind);
@@ -324,12 +357,13 @@ export async function settlePicks(prices: Map<string, number>): Promise<Closed[]
 
 export async function trackRecord(kind: Kind) {
   if (!kvConfigured()) return { closed: [] as Closed[], open: 0 };
-  const [list, keys] = (await kvPipeline([["LRANGE", `picks:closed:${kind}`, 0, 99], ["KEYS", `picks:open:${kind}:*`]])) as [string[] | null, string[] | null];
-  return { closed: (list ?? []).map((s) => JSON.parse(s) as Closed), open: (keys ?? []).length };
+  const [list] = (await kvPipeline([["LRANGE", `picks:closed:${kind}`, 0, 99]])) as [string[] | null];
+  const keys = await openKeys(kind);
+  return { closed: (list ?? []).map((s) => JSON.parse(s) as Closed), open: keys.length };
 }
 
 export async function openPickCas() {
   if (!kvConfigured()) return [] as string[];
-  const [a, b] = (await kvPipeline([["KEYS", "picks:open:scalp:*"], ["KEYS", "picks:open:hold:*"]])) as [string[] | null, string[] | null];
-  return [...(a ?? []), ...(b ?? [])].map((k) => k.split(":").pop()!);
+  const [a, b] = [await openKeys("scalp"), await openKeys("hold")];
+  return [...a, ...b].map((k) => k.split(":").pop()!);
 }

@@ -5,6 +5,7 @@ import { getAlerts, markHit, onAlertsChange, type PriceAlert } from "./alerts";
 import { fmtPrice } from "./Chart";
 import { checkFollows, type SmartSwap } from "./Follow";
 import { useTelegramSync } from "./Telegram";
+import { pollVisible } from "./poll";
 
 /** Checks active price alerts every 30 s while ORBIT is open; shows a toast + system notification when hit. */
 export default function AlertWatcher({ onOpen, ultra = false }: { onOpen?: (ca: string) => void; ultra?: boolean }) {
@@ -28,12 +29,14 @@ export default function AlertWatcher({ onOpen, ultra = false }: { onOpen?: (ca: 
         } catch {}
       }
     };
-    const t = setTimeout(run, 4000);
-    const iv = setInterval(run, 180_000);
+    // smart-money check (/api/swaps per followed wallet): only while ORBIT is on screen
+    // (Ultra also gets these as Telegram alerts from the server when the app is closed)
+    const t = setTimeout(() => !document.hidden && run(), 4000);
+    const stop = pollVisible(run, 180_000);
     return () => {
       dead = true;
       clearTimeout(t);
-      clearInterval(iv);
+      stop();
     };
   }, [ultra]);
   const [toasts, setToasts] = useState<(PriceAlert & { now: number })[]>([]);

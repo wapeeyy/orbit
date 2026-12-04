@@ -5,7 +5,8 @@
   "scripts": {
     "dev": "next dev",
     "build": "next build",
-    "start": "next start"
+    "start": "next start",
+    "test:usage": "npx -y tsx --test tests/usage.test.ts"
   },
   "dependencies": {
     "@noble/curves": "1.9.7",

@@ -1,17 +1,16 @@
 import { kvConfigured, kvGet, kvPipeline, setOnce } from "./kv";
 import { allPairs, bigTrades, type PairRow } from "./marketwatch";
 import { DEFAULT_PREFS, SITE, esc, tgReady, tgSendCoin, type TgSub } from "./telegram";
-import { cachedVerify, verifyPending, type Verify } from "./verify";
+import { cachedVerify, type Verify } from "./verify";
 
-// Whales on all ORBIT pairs, as fast as the free data allows.
-// Every ~10 s: DexScreener 24h volume of the top 40 coins (2 calls). DexScreener refreshes about every 30 s,
-// so a jump in a coin's volume as big as a whale trade shows up within ~30 s; only then the coin's trades are
+// Whales on all ORBIT pairs, on the free data.
+// Each scheduler tick (about once a minute): DexScreener 24h volume of the top 40 coins (2 calls). A jump in a
+// coin's volume as big as a whale trade means a whale traded since the last tick; only then the coin's trades are
 // read (GeckoTerminal) to find the whale, its side and wallet, and the alert goes out with the CA after it.
 
 type Sub = { id: string; s: TgSub };
 const usd = (n: number) => "$" + (n >= 1e6 ? (n / 1e6).toFixed(2) + "M" : n >= 1e4 ? Math.round(n / 1e3) + "K" : Math.round(n).toLocaleString("en-US"));
 const open = (ca: string) => ({ text: "Open in ORBIT", url: `${SITE}/?ca=${ca}&src=tg`, app: true });
-const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 /** Ultra subscribers with "Whales on all ORBIT pairs" on */
 export async function allWhaleSubs(): Promise<Sub[]> {
@@ -65,8 +64,18 @@ async function volumes(cas: string[]) {
   return out;
 }
 
-/** Watch the top 40 coins for about `budgetMs`, polling every 10 s; alert whales as soon as their volume shows up */
-export async function whaleWatch(budgetMs = 48_000) {
+/** Default time for one whale-watch pass (env WHALE_BUDGET_MS, ms) */
+export const whaleBudgetMs = () => {
+  const n = Number(process.env.WHALE_BUDGET_MS);
+  return Number.isFinite(n) && n > 0 ? Math.min(n, 20_000) : 3_000;
+};
+
+/**
+ * One short pass per call (the scheduler calls it about once a minute): one DexScreener volume read of the
+ * top 40 coins, compared with the last pass (ww:vol). Coins whose 24h volume jumped by a whale-sized amount
+ * get their trades read and alerted. No long polling loop, so the function instance is busy for seconds only.
+ */
+export async function whaleWatch(budgetMs = whaleBudgetMs()) {
   if (!kvConfigured() || !tgReady()) return { skipped: "not configured" };
   const [lock] = (await kvPipeline([["SET", "wwlock", "1", "NX", "EX", 58]])) as [string | null];
   if (lock !== "OK") return { skipped: "locked" };
@@ -80,30 +89,23 @@ export async function whaleWatch(budgetMs = 48_000) {
     const byPool = new Map(list.map((t) => [t.pool, t]));
     const minUsd = Math.min(...subs.map((x) => x.s.prefs!.minWhale));
     const ver = await cachedVerify(list.map((t) => t.ca));
-    const unverified = list.filter((t) => !ver[t.ca]).map((t) => ({ ca: t.ca, pool: t.pool }));
     const prevRaw = await kvGet("ww:vol");
     const prev = new Map<string, number>(prevRaw ? Object.entries(JSON.parse(prevRaw)) : []);
-    while (Date.now() - start < budgetMs) {
-      const tick = Date.now();
-      const vols = await volumes(list.map((t) => t.ca));
-      // coins whose volume jumped by at least one whale-sized trade since the last poll
-      const jumped = [...vols.entries()]
-        .filter(([pool, v]) => byPool.has(pool) && prev.has(pool) && v - prev.get(pool)! >= minUsd * 0.8)
-        .sort((a, b) => b[1] - prev.get(b[0])! - (a[1] - prev.get(a[0])!))
-        .slice(0, 4);
-      for (const [pool, v] of vols) prev.set(pool, v);
-      for (const [pool] of jumped) {
-        const n = await alertPool(byPool.get(pool)!, subs, ver[byPool.get(pool)!.ca]);
-        checks++;
-        if (n) sent += n;
-      }
-      await kvPipeline([["SET", "ww:vol", JSON.stringify(Object.fromEntries(prev)), "EX", 600]]);
-      const left = 10_000 - (Date.now() - tick);
-      if (Date.now() - start + Math.max(0, left) >= budgetMs) break;
-      if (left > 0) await wait(left);
+    const vols = await volumes(list.map((t) => t.ca));
+    // coins whose volume jumped by at least one whale-sized trade since the last pass
+    const jumped = [...vols.entries()]
+      .filter(([pool, v]) => byPool.has(pool) && prev.has(pool) && v - prev.get(pool)! >= minUsd * 0.8)
+      .sort((a, b) => b[1] - prev.get(b[0])! - (a[1] - prev.get(a[0])!))
+      .slice(0, 4);
+    for (const [pool, v] of vols) prev.set(pool, v);
+    await kvPipeline([["SET", "ww:vol", JSON.stringify(Object.fromEntries(prev)), "EX", 600]]);
+    for (const [pool] of jumped) {
+      // the first jumped coin is always checked; more only while the pass is inside its budget
+      if (checks > 0 && Date.now() - start > budgetMs) break;
+      const n = await alertPool(byPool.get(pool)!, subs, ver[byPool.get(pool)!.ca]);
+      checks++;
+      if (n) sent += n;
     }
-    // use spare time to ORBIT-verify coins that are not checked yet (so "Only ORBIT Verified" has data)
-    if (unverified.length && Date.now() - start < budgetMs + 8000) await verifyPending(unverified, 1, 8000).catch(() => 0);
   } finally {
     await kvPipeline([["DEL", "wwlock"]]);
   }

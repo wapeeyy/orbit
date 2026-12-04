@@ -7,6 +7,7 @@ import type { PushRec, TgRemind } from "@/lib/remind";
 import { subId, tgName, tgReady } from "@/lib/telegram";
 
 export const dynamic = "force-dynamic";
+export const maxDuration = 30;
 const nocache = { "cache-control": "no-store" };
 
 /** A paid code (trials have their own end-of-trial offer; lifetime codes never end) */

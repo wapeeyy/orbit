@@ -8,6 +8,7 @@ import { TRIAL_DAYS, trialMessage } from "@/lib/trial";
 import { countryOf, logEvent } from "@/lib/events";
 
 export const dynamic = "force-dynamic";
+export const maxDuration = 30;
 const nocache = { "cache-control": "no-store" };
 const DAY = 86_400_000;
 /**

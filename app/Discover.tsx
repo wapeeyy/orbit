@@ -8,9 +8,10 @@ import { fmtPrice } from "./Chart";
 import { DEFAULTS, age, reasons, type Filters } from "@/lib/filters";
 import { api, isActive, onKeyChange } from "./key";
 import { PRICE_LABEL } from "./price";
+import { okStatus, pollVisible } from "./poll";
 
 const KEY = "orbit.filters.v1";
-const REFRESH_MS = 60_000;
+const REFRESH_MS = 90_000; // the server rebuilds the list about once a minute
 const ZKEY = "orbit.zones.v1";
 const ZONE_TTL = 10 * 60_000;
 
@@ -54,10 +55,12 @@ export default function Discover({ onOpen, onSubscribe }: { onOpen: (ca: string,
       // CDN Vercel simpan versi percuma — pelanggan guna URL berasingan yang tak disimpan
       const res = await api(isActive() ? "/api/discover?pro=1" : "/api/discover");
       const json = await res.json();
-      if (!res.ok) throw new Error(json.error ?? `HTTP ${res.status}`);
+      if (!res.ok) throw Object.assign(new Error(json.error ?? `HTTP ${res.status}`), { status: res.status });
       setData(json);
+      return true;
     } catch (e) {
       setError((e as Error).message);
+      return okStatus((e as { status?: number }).status ?? 0);
     } finally {
       setLoading(false);
     }
@@ -65,10 +68,10 @@ export default function Discover({ onOpen, onSubscribe }: { onOpen: (ca: string,
 
   useEffect(() => {
     load();
-    const t = setInterval(load, REFRESH_MS);
+    const stop = pollVisible(load, REFRESH_MS);
     const off = onKeyChange(load);
     return () => {
-      clearInterval(t);
+      stop();
       off();
     };
   }, [load]);

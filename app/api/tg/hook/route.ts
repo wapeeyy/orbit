@@ -5,6 +5,7 @@ import { pickText } from "@/lib/picknotify";
 import { readPicks } from "@/lib/picks";
 
 export const dynamic = "force-dynamic";
+export const maxDuration = 30;
 
 type Chat = { id: number; type: string; title?: string; username?: string };
 type Msg = { chat: Chat; from?: { id: number }; text?: string };

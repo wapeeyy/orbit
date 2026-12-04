@@ -1,3 +1,4 @@
+import { isTimeout, upstream } from "./net";
 export type DexPair = {
   dexId: string;
   url: string;
@@ -44,6 +45,9 @@ export type Market = {
 export async function getMarket(mint: string): Promise<Market | null> {
   const res = await fetch(`https://api.dexscreener.com/token-pairs/v1/solana/${mint}`, {
     next: { revalidate: 30 },
+    signal: upstream(),
+  }).catch((e) => {
+    throw isTimeout(e) ? new Error("DexScreener timed out") : e;
   });
   if (!res.ok) throw new Error(`DexScreener ${res.status}`);
   const pairs = ((await res.json()) as DexPair[]) ?? [];

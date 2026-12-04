@@ -3,6 +3,7 @@ import { keyFrom } from "@/lib/auth";
 import { readPicks, trackRecord } from "@/lib/picks";
 
 export const dynamic = "force-dynamic";
+export const maxDuration = 30;
 
 /** Ultra: current Scalp & Hold picks + their track record */
 export async function GET(req: Request) {

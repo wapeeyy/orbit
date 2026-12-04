@@ -3,6 +3,7 @@ import { countryOf } from "@/lib/events";
 import { kvConfigured, kvPipeline } from "@/lib/kv";
 
 export const dynamic = "force-dynamic";
+export const maxDuration = 30;
 const KEEP = 120 * 86400; // keep daily stats for 120 days
 const clean = (s: unknown, n = 40) => (typeof s === "string" ? s.toLowerCase().replace(/[^a-z0-9._-]/g, "").slice(0, n) : "");
 

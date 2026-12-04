@@ -1,6 +1,7 @@
 import { ed25519 } from "@noble/curves/ed25519";
 import bs58 from "bs58";
 import { KNOWN_ADDRESSES, KNOWN_PROGRAMS, SYSTEM_PROGRAM } from "./known";
+import { isTimeout, rpcBackoffMaxMs, upstream } from "./net";
 
 export type Holder = {
   rank: number;
@@ -33,26 +34,42 @@ function rpcUrl() {
   return `https://mainnet.helius-rpc.com/?api-key=${key}`;
 }
 
-export async function rpc<T>(method: string, params: unknown[] | Record<string, unknown>, attempt = 0): Promise<T> {
-  const res = await fetch(rpcUrl(), {
-    method: "POST",
-    headers: { "content-type": "application/json" },
-    body: JSON.stringify({ jsonrpc: "2.0", id: method, method, params }),
-    cache: "no-store",
-  });
-  if (res.status === 429 && attempt < 4) {
-    await new Promise((r) => setTimeout(r, 700 * 2 ** attempt));
-    return rpc<T>(method, params, attempt + 1);
+/**
+ * Solana JSON-RPC (Helius). Each request has a time limit (UPSTREAM_TIMEOUT_MS) and the retries after 429 /
+ * "deprioritized" wait at most RPC_BACKOFF_MAX_MS in total, so one call can't hold the function for long.
+ */
+export async function rpc<T>(method: string, params: unknown[] | Record<string, unknown>): Promise<T> {
+  let waited = 0;
+  for (let attempt = 0; ; attempt++) {
+    let res: Response;
+    let json: { result?: T; error?: { message?: string } } | null = null;
+    try {
+      res = await fetch(rpcUrl(), {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ jsonrpc: "2.0", id: method, method, params }),
+        cache: "no-store",
+        signal: upstream(),
+      });
+      if (res.ok) json = await res.json();
+    } catch (e) {
+      if (isTimeout(e)) throw new Error(`RPC ${method} timed out`);
+      throw e;
+    }
+    // 429, or Helius deferring a heavy call (getTokenLargestAccounts on big tokens): wait and retry
+    const busy = res.status === 429 || (!!json?.error && /deprioritized|rate limit|too many/i.test(json.error.message ?? ""));
+    if (busy) {
+      const pause = (res.status === 429 ? 700 : 900) * 2 ** attempt;
+      if (attempt < 4 && waited + pause <= rpcBackoffMaxMs()) {
+        await new Promise((r) => setTimeout(r, pause));
+        waited += pause;
+        continue;
+      }
+    }
+    if (!res.ok) throw new Error(`RPC ${method} HTTP ${res.status}`);
+    if (json?.error) throw new Error(`RPC ${method}: ${json.error.message}`);
+    return json!.result as T;
   }
-  if (!res.ok) throw new Error(`RPC ${method} HTTP ${res.status}`);
-  const json = await res.json();
-  // Helius sometimes defers heavy calls (getTokenLargestAccounts on big tokens): wait and retry
-  if (json.error && /deprioritized|rate limit|too many/i.test(json.error.message ?? "") && attempt < 4) {
-    await new Promise((r) => setTimeout(r, 900 * 2 ** attempt));
-    return rpc<T>(method, params, attempt + 1);
-  }
-  if (json.error) throw new Error(`RPC ${method}: ${json.error.message}`);
-  return json.result as T;
 }
 
 /** Alamat off-curve = PDA = dikawal program (pool, curve, vault), bukan wallet orang. */
