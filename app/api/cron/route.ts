@@ -30,17 +30,18 @@ const open = (ca: string) => ({ text: "Open in ORBIT", url: `${SITE}/?ca=${ca}&s
  * work after the response, so the caller never times out; ?wait=1 runs it inline and returns the result.
  */
 export async function GET(req: Request) {
-  if (new URL(req.url).searchParams.get("wait") === "1") return tick();
-  // renewal reminders (Telegram + Web Push): no auto-renew, so 3 days and 1 day before a plan ends
+  // renewal reminders (Telegram + Web Push): no auto-renew, so 3 days and 1 day before a plan ends.
+  // Runs on both paths (queued and ?wait=1) so one scheduler is enough.
   after(async () => {
     await renewReminders().catch(() => null);
   });
+  // whales on all ORBIT pairs: one short pass per tick (lib/whalewatch.ts)
+  after(async () => {
+    await whaleWatch().catch(() => null);
+  });
+  if (new URL(req.url).searchParams.get("wait") === "1") return tick();
   after(async () => {
     await tick();
-  });
-  // whales on all ORBIT pairs: polls every 10 s for the rest of this minute
-  after(async () => {
-    await whaleWatch(48_000).catch(() => null);
   });
   return NextResponse.json({ queued: true });
 }
