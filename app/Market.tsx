@@ -39,6 +39,7 @@ const SORTS = {
   liq: "Liquidity",
   vol: "Volume 24h",
   tx: "Txns 24h",
+  tx1: "Txns 1h",
   m5: "Change 5m",
   h1: "Change 1h",
   h6: "Change 6h",
@@ -296,7 +297,7 @@ export default function Market({ onOpen, cta }: { onOpen: (ca: string) => void; 
     });
     if (sort !== "default") {
       const key = (r: Row): number =>
-        sort === "age" ? -r.created : sort === "mc" ? r.mc ?? 0 : sort === "liq" ? r.liq : sort === "vol" ? r.vol.h24 : sort === "tx" ? r.tx.h24.buys + r.tx.h24.sells : r.chg[sort];
+        sort === "age" ? -r.created : sort === "mc" ? r.mc ?? 0 : sort === "liq" ? r.liq : sort === "vol" ? r.vol.h24 : sort === "tx" ? r.tx.h24.buys + r.tx.h24.sells : sort === "tx1" ? r.tx.h1.buys + r.tx.h1.sells : r.chg[sort];
       out = [...out].sort((a, b) => (desc ? key(b) - key(a) : key(a) - key(b)));
     }
     return out;
@@ -408,7 +409,7 @@ export default function Market({ onOpen, cta }: { onOpen: (ca: string) => void; 
           <span role="columnheader">Token</span>
           <HeadCell s="default" label="Price" sort={sort} desc={desc} onSort={headSort} sortKey={null} />
           <HeadCell s="age" label="Age" sort={sort} desc={desc} onSort={headSort} />
-          <HeadCell s="tx" label="Txns" sort={sort} desc={desc} onSort={headSort} />
+          <HeadCell s={sort === "tx1" ? "tx1" : "tx"} label={sort === "tx1" ? "Txns 1h" : "Txns"} sort={sort} desc={desc} onSort={headSort} />
           <HeadCell s="vol" label="Volume" sort={sort} desc={desc} onSort={headSort} />
           <HeadCell s="m5" label="5m" sort={sort} desc={desc} onSort={headSort} />
           <HeadCell s="h1" label="1h" sort={sort} desc={desc} onSort={headSort} />
@@ -439,7 +440,7 @@ export default function Market({ onOpen, cta }: { onOpen: (ca: string) => void; 
             </span>
             <span className="m-price" role="cell">{price(r.price)}</span>
             <span className="m-age" role="cell"><i>Age</i>{age(r.created)}</span>
-            <span role="cell" className="m-tx"><i>Txns</i>{(r.tx.h24.buys + r.tx.h24.sells).toLocaleString("en-US")}</span>
+            <span role="cell" className="m-tx"><i>{sort === "tx1" ? "Txns 1h" : "Txns"}</i>{(sort === "tx1" ? r.tx.h1.buys + r.tx.h1.sells : r.tx.h24.buys + r.tx.h24.sells).toLocaleString("en-US")}</span>
             <span role="cell" className="m-vol"><i>Vol</i>{usd(r.vol.h24)}</span>
             <Chg v={r.chg.m5} w="5m" cls="m-c5" />
             <Chg v={r.chg.h1} w="1h" cls="m-c1" />
